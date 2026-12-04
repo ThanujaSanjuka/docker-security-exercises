@@ -1,20 +1,26 @@
 
 #!/bin/sh
 
+set -e
+
 if [ "$#" -ne 2 ]; then
-  echo "Usage: ./builder.sh <github-repo> <docker-image>"
-  exit 1
+    echo "Usage: ./builder.sh <github-repo> <docker-image>"
+    exit 1
 fi
 
 GITHUB_REPO="$1"
 DOCKER_IMAGE="$2"
 
-git clone "https://github.com/${GITHUB_REPO}.git"
+TEMP_DIR=$(mktemp -d)
+trap 'rm -rf "$TEMP_DIR"' 0
 
-REPO_NAME=$(basename "$GITHUB_REPO")
+echo "Cloning GitHub repository..."
+git clone "https://github.com/${GITHUB_REPO}.git" "$TEMP_DIR/repo"
 
-cd "$REPO_NAME" || exit 1
+echo "Building Docker image..."
+docker build -t "$DOCKER_IMAGE" "$TEMP_DIR/repo"
 
-docker build -t "$DOCKER_IMAGE" .
-
+echo "Pushing Docker image..."
 docker push "$DOCKER_IMAGE"
+
+echo "Successfully built and pushed Docker image!"
