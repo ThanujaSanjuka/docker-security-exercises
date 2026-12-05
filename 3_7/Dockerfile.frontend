@@ -1,0 +1,23 @@
+
+FROM node:16.20.2-alpine
+
+WORKDIR /app
+
+COPY code/example-frontend .
+
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+
+RUN npm pkg set "overrides.postcss-safe-parser.postcss=^8.4.49" && \
+    npm install && \
+    npm run build && \
+    npm install -g serve@14 && \
+    npm cache clean --force && \
+    rm -rf node_modules src public /root/.npm && \
+    adduser -D appuser && \
+    chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 5001
+
+CMD ["serve", "-s", "-l", "5001", "build"]
