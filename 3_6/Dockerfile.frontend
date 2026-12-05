@@ -1,0 +1,30 @@
+
+FROM ubuntu:24.04
+
+WORKDIR /myapp
+
+COPY code/example-frontend .
+
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl ca-certificates xz-utils libstdc++6 && \
+    curl -fsSL https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz -o /tmp/node.tar.xz && \
+    echo "1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce  /tmp/node.tar.xz" | sha256sum -c - && \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 && \
+    npm pkg set "overrides.postcss-safe-parser.postcss=^8.4.49" && \
+    npm install && \
+    NODE_OPTIONS=--openssl-legacy-provider npm run build && \
+    npm install -g serve@14 && \
+    npm cache clean --force && \
+    rm -rf node_modules src public /root/.npm /tmp/node.tar.xz && \
+    apt-get purge -y --auto-remove curl xz-utils && \
+    rm -rf /var/lib/apt/lists/* && \
+    useradd -m appuser && \
+    chown -R appuser:appuser /myapp
+
+USER appuser
+
+EXPOSE 5001
+
+CMD ["serve", "-s", "-l", "5001", "build"]
