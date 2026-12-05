@@ -1,0 +1,20 @@
+
+FROM golang:1.25-bookworm
+
+WORKDIR /app
+
+COPY code/example-backend .
+
+ENV REQUEST_ORIGIN=http://localhost:5001
+ENV PORT=8080
+
+RUN go build -o server .
+
+RUN useradd -m appuser
+RUN chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["./server"]
